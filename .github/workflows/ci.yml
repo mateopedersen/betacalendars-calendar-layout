@@ -49,3 +49,5 @@ jobs:
         run: cmake --build consumer-build --config Release --parallel
       - name: Test installed consumer
         run: ctest --test-dir consumer-build -C Release --output-on-failure
+      - name: Build portable ZIP package
+        run: cpack --config build/CPackConfig.cmake -C Release -G ZIP -B packages

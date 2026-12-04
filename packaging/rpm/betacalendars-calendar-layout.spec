@@ -67,6 +67,7 @@ cmake --build consumer-build --parallel
 %files docs
 %license LICENSE
 %doc README.md CHANGELOG.md CONTRIBUTING.md docs/ tests/fixtures/ integrations/
+%{_datadir}/betacalendars-calendar-layout/
 
 %changelog
 * Wed Oct 07 2026 Mateo Pedersen <mateopedersen@users.noreply.github.com> - 0.2.0-1

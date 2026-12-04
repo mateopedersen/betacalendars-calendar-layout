@@ -126,6 +126,22 @@ not a full RFC 5545 parser or recurrence engine.
 See [calendar conversion and planning](docs/calendar-planning.md) for
 examples, limits and an all-day export.
 
+## Recurrence and iCalendar CLI
+
+~~~sh
+betacal recurrence --start 2027-01-31 --frequency monthly --periods 4 --missing clamp --format json
+betacal export-ics --start 2027-01-31 --frequency monthly --periods 4 --missing clamp --duration 2 --uid-prefix project@example.org --summary "Project review" --stamp 2026-12-04T12:00:00Z --output review.ics
+~~~
+
+The export command writes all-day events to a binary ICS file with CRLF
+line endings. A stable caller-supplied UID prefix and explicit UTC timestamp
+are required. The default is one event when periods is omitted. Expanded
+dates are separate VEVENTs, not RRULEs. See [planning CLI](docs/planning-cli.md).
+
+Build portable archives from the configured build directory with
+cpack -C Release -G ZIP or cpack -C Release -G TGZ. These archives contain
+the installed files and are not distribution-specific packages.
+
 ## Localized rendering and integrations
 
 Generate offline HTML or SVG using the dedicated render command:

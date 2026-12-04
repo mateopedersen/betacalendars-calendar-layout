@@ -2,6 +2,9 @@
 
 ## 0.3.0 — unreleased
 
+- Expose bounded recurrence and all-day ICS export through the CLI, with strict date and UTC timestamp parsing and integration tests.
+- Add CPack portable archives and CI packaging checks.
+
 - Add localized HTML/SVG month rendering with 12 language packs.
 - Add optional Python and Node CLI integration checks and a scalar C ABI for WebAssembly builds.
 - Add C++20 CI coverage and synchronize version metadata.
