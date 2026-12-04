@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Reject out-of-range month shifts without signed integer overflow; invalid source years or months return no date.
+- Reject invalid week-start, grid-mode and adjacent-date policy values in checked grid and layout APIs.
+- Add regression checks for extreme shifts and spillover at supported year boundaries.
+
 ## 0.2.0 — 2026-10-07
 
 - Add the `betacal` executable while keeping `betacal-layout` available as a compatibility command.

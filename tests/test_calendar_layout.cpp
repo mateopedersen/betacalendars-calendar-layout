@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstddef>
 #include <array>
+#include <limits>
 static std::size_t checks=0;
 #define CHECK(expression) do { ++checks; if(!(expression)) { std::cerr << "CHECK failed at " << __FILE__ << ':' << __LINE__ << ": " #expression << '\n'; return 1; } } while(false)
 using namespace betacalendars::calendar_layout;
@@ -21,6 +22,33 @@ int main() {
   CHECK(days_in_month(2027,2)==28 && days_in_month(2024,2)==29);
   CHECK(days_in_month(2027,13)==0 && days_in_month(0,1)==0);
   CHECK(!month_grid(2027,13));
+  // Month shifts must reject invalid input and never overflow signed int.
+  CHECK(!shift_month({1,1,1},-1));
+  CHECK(!shift_month({9999,12,1},1));
+  CHECK(!shift_month({2027,1,1},std::numeric_limits<int>::max()));
+  CHECK(!shift_month({2027,1,1},std::numeric_limits<int>::min()));
+  CHECK(!shift_month({0,12,1},1));
+  CHECK(!shift_month({2027,13,1},-1));
+  auto first_supported=shift_month({9999,12,31},-119987);
+  CHECK(first_supported&&first_supported->year==1&&first_supported->month==1&&first_supported->day==1);
+  auto last_supported=shift_month({1,1,1},119987);
+  CHECK(last_supported&&last_supported->year==9999&&last_supported->month==12&&last_supported->day==1);
+  auto rollover=shift_month({2027,1,31},-1);
+  CHECK(rollover&&rollover->year==2026&&rollover->month==12&&rollover->day==1);
+  for(int s : {-1,7,std::numeric_limits<int>::min(),std::numeric_limits<int>::max()}) {
+    auto grid=month_grid(2027,1,static_cast<week_start>(s));
+    CHECK(!grid&&grid.error()==layout_error::invalid_grid_dimensions);
+    auto measured=measure_month(2027,1,static_cast<week_start>(s),grid_mode::natural);
+    CHECK(!measured&&measured.error()==layout_error::invalid_grid_dimensions);
+  }
+  CHECK(!month_grid(2027,1,week_start::monday,static_cast<grid_mode>(99)));
+  CHECK(!measure_month(2027,1,week_start::monday,static_cast<grid_mode>(99)));
+  CHECK(!month_grid(2027,1,week_start::monday,grid_mode::natural,static_cast<adjacent_policy>(99)));
+  // Spillover beyond the supported years stays empty, never an invalid date.
+  auto lower=month_grid(1,1,week_start::sunday,grid_mode::fixed_six_weeks);
+  CHECK(lower&&!lower.value().front().date&&lower.value().front().relation==cell_relation::empty);
+  auto upper=month_grid(9999,12,week_start::monday,grid_mode::fixed_six_weeks);
+  CHECK(upper&&!upper.value().back().date&&upper.value().back().relation==cell_relation::empty);
   for(int y=1;y<=9999;++y) {
     int sum=0;
     for(int m=1;m<=12;++m) {
