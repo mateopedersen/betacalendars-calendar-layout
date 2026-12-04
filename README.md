@@ -9,6 +9,7 @@ The engine works offline. It uses civil dates rather than timestamps, so results
 ## Design goals
 
 - Validated civil dates for years 1–9999 and deterministic Gregorian weekday arithmetic.
+- ISO 8601 week-year conversion and checked civil-day arithmetic.
 - All seven week starts, natural four-to-six-row grids, and fixed 42-cell grids.
 - Explicit adjacent-date or blank-cell policy.
 - A4, A5, US Letter, US Legal, and custom page sizes in millimeters.
@@ -52,6 +53,7 @@ betacal blank --rows 6 --paper a4 --orientation landscape --format svg
 betacal paper --paper letter --orientation portrait --format json
 betacal compare --rows 6 --format csv
 betacal inspect --year 2026 --format json
+betacal iso-week --year 2027 --month 1 --day 1 --format json
 betacal validate --from-year 1900 --to-year 2100
 ```
 
@@ -80,6 +82,25 @@ auto cells = month_grid(2027, 1, week_start::monday,
 ## Civil dates, not timestamps
 
 `civil_date` is a validated date value, not a time-of-day. The weekday routine uses integer Gregorian arithmetic; callers should validate external values with `valid_date` before passing them to `weekday_of`.
+
+## ISO week dates and checked day arithmetic
+
+Include the optional header for ISO 8601 week dates and reversible civil-day indices:
+
+~~~cpp
+#include <betacalendars/iso_week.hpp>
+using namespace betacalendars::calendar_layout;
+
+auto week = iso_week_of({2027, 1, 1}); // 2026-W53-5
+auto date = civil_from_iso_week({2026, 53, 5}); // 2027-01-01
+auto tomorrow = add_days({2024, 2, 29}, 1); // 2024-03-01
+auto gap = days_between({2024, 2, 28}, {2024, 3, 1}); // 2
+~~~
+
+Results are optional: invalid dates, impossible ISO weeks, and arithmetic
+outside years 1–9999 return no value. Monday is ISO weekday 1 and Sunday is 7,
+independently of a display grid's chosen week start. See
+[the ISO week guide](docs/iso-week-dates.md) for boundary examples.
 
 ## Seven week starts
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add dependency-free ISO 8601 week dates with inverse conversion, checked civil-day indices, date addition and signed day differences.
+- Add the iso-week CLI command (text, JSON and CSV) and a complete 400-year regression cycle.
+
 - Reject out-of-range month shifts without signed integer overflow; invalid source years or months return no date.
 - Reject invalid week-start, grid-mode and adjacent-date policy values in checked grid and layout APIs.
 - Add regression checks for extreme shifts and spillover at supported year boundaries.
