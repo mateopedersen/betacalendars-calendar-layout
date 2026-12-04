@@ -2,6 +2,9 @@
 
 ## 0.3.0 — unreleased
 
+- Add API reference, opt-in native benchmark and CI benchmark smoke checks.
+- Verify executable behavior from extracted portable archives and publish SHA-256 checksums with CI artifacts.
+
 - Add WebAssembly browser demo and C++-backed ICS export, with Node model and WASM smoke tests.
 - Upload platform ZIP packages and static demo as CI artifacts.
 
