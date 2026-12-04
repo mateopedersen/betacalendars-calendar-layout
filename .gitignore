@@ -5,3 +5,6 @@
 *.user
 *.suo
 .DS_Store
+
+/build-wasm/
+/packages/

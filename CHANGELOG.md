@@ -2,6 +2,9 @@
 
 ## 0.3.0 — unreleased
 
+- Add WebAssembly browser demo and C++-backed ICS export, with Node model and WASM smoke tests.
+- Upload platform ZIP packages and static demo as CI artifacts.
+
 - Expose bounded recurrence and all-day ICS export through the CLI, with strict date and UTC timestamp parsing and integration tests.
 - Add CPack portable archives and CI packaging checks.
 

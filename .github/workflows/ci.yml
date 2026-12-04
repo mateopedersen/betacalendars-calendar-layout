@@ -51,3 +51,30 @@ jobs:
         run: ctest --test-dir consumer-build -C Release --output-on-failure
       - name: Build portable ZIP package
         run: cpack --config build/CPackConfig.cmake -C Release -G ZIP -B packages
+
+      - name: Upload portable package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: betacal-${{ matrix.os }}-${{ matrix.compiler }}-cpp${{ matrix.standard }}
+          path: packages/*.zip
+          if-no-files-found: error
+          retention-days: 30
+  wasm-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Emscripten
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y emscripten
+          em++ --version
+          node --version
+      - name: Build and test browser module
+        run: bash integrations/wasm/build-demo.sh
+      - name: Upload demo
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: betacal-wasm-demo
+          path: build-wasm/
+          if-no-files-found: error
+          retention-days: 30

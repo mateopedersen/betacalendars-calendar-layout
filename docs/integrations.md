@@ -18,21 +18,16 @@ bindings or an npm package. CTest runs them when interpreters are installed.
 To compile the scalar C ABI with an installed Emscripten SDK:
 
 ~~~sh
-em++ -std=c++17 -O2 -Iinclude integrations/wasm/calendar_api.cpp \
-  --no-entry -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,node \
-  -sEXPORTED_FUNCTIONS='["_betacal_jdn","_betacal_iso_week_code","_betacal_add_days","_betacal_month_rows"]' \
-  -o integrations/wasm/calendar.mjs
-node integrations/wasm/smoke.mjs
+bash integrations/wasm/build-demo.sh
 ~~~
 
 All arguments are signed 32-bit integers. Return -1 means invalid or
 out-of-range input. ISO week codes encode year * 1000 + week * 10 + weekday;
 date codes encode year * 10000 + month * 100 + day. Month rows accept
-Monday=0 through Sunday=6. There is no shared-memory ownership or string API.
+Monday=0 through Sunday=6. The event export accepts UTF-8 strings and returns a borrowed pointer; ccall copies the result.
 The generated module and WASM file are build artifacts; serve them together
 over HTTP(S) for browser applications. No published npm or WASM package
-is implied. The scalar ABI has native C++ tests; the actual WASM build
-requires the Emscripten SDK.
+is implied. See [browser demo](browser-demo.md) for build, preview and validation scope.
 
 ## Localized output
 

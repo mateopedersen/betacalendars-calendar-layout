@@ -20,6 +20,20 @@ The engine works offline. It uses civil dates rather than timestamps, so results
 - Reusable undated 5×7 and 6×7 grids and custom row/column geometry.
 - C++17 header-only core, no runtime third-party dependencies, exported CMake target.
 
+## Browser demo
+
+With Emscripten and Node installed:
+
+~~~sh
+bash integrations/wasm/build-demo.sh
+python3 -m http.server 8000 --directory build-wasm
+~~~
+
+Open http://localhost:8000 for an interactive calendar, ISO week/JDN inspection
+and all-day ICS export using the compiled C++ engine. CI builds native ZIP
+packages and the WebAssembly demo as downloadable workflow artifacts.
+See [browser demo](docs/browser-demo.md).
+
 ## Installation
 
 Build and install from a source checkout:
