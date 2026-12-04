@@ -9,11 +9,30 @@ The engine works offline. It uses civil dates rather than timestamps, so results
 ## Design goals
 
 - Validated civil dates for years 1–9999 and deterministic Gregorian weekday arithmetic.
+- ISO 8601 week-year conversion and checked civil-day arithmetic.
+- Proleptic Gregorian/Julian conversion and Julian Day Numbers.
+- Bounded recurrence expansion, business-day calendars and all-day iCalendar export.
+- Localized standalone HTML and SVG month rendering in 12 languages.
+- Python and Node.js CLI integration examples and a scalar C API for WebAssembly builds.
 - All seven week starts, natural four-to-six-row grids, and fixed 42-cell grids.
 - Explicit adjacent-date or blank-cell policy.
 - A4, A5, US Letter, US Legal, and custom page sizes in millimeters.
 - Reusable undated 5×7 and 6×7 grids and custom row/column geometry.
 - C++17 header-only core, no runtime third-party dependencies, exported CMake target.
+
+## Browser demo
+
+With Emscripten and Node installed:
+
+~~~sh
+bash integrations/wasm/build-demo.sh
+python3 -m http.server 8000 --directory build-wasm
+~~~
+
+Open http://localhost:8000 for an interactive calendar, ISO week/JDN inspection
+and all-day ICS export using the compiled C++ engine. CI builds native ZIP
+packages and the WebAssembly demo as downloadable workflow artifacts.
+See [browser demo](docs/browser-demo.md).
 
 ## Installation
 
@@ -52,6 +71,9 @@ betacal blank --rows 6 --paper a4 --orientation landscape --format svg
 betacal paper --paper letter --orientation portrait --format json
 betacal compare --rows 6 --format csv
 betacal inspect --year 2026 --format json
+betacal iso-week --year 2027 --month 1 --day 1 --format json
+betacal julian --year 2027 --month 1 --day 1 --format json
+betacal business-days --year 2027 --month 1 --day 1 --end-day 31 --format json
 betacal validate --from-year 1900 --to-year 2100
 ```
 
@@ -80,6 +102,74 @@ auto cells = month_grid(2027, 1, week_start::monday,
 ## Civil dates, not timestamps
 
 `civil_date` is a validated date value, not a time-of-day. The weekday routine uses integer Gregorian arithmetic; callers should validate external values with `valid_date` before passing them to `weekday_of`.
+
+## ISO week dates and checked day arithmetic
+
+Include the optional header for ISO 8601 week dates and reversible civil-day indices:
+
+~~~cpp
+#include <betacalendars/iso_week.hpp>
+using namespace betacalendars::calendar_layout;
+
+auto week = iso_week_of({2027, 1, 1}); // 2026-W53-5
+auto date = civil_from_iso_week({2026, 53, 5}); // 2027-01-01
+auto tomorrow = add_days({2024, 2, 29}, 1); // 2024-03-01
+auto gap = days_between({2024, 2, 28}, {2024, 3, 1}); // 2
+~~~
+
+Results are optional: invalid dates, impossible ISO weeks, and arithmetic
+outside years 1–9999 return no value. Monday is ISO weekday 1 and Sunday is 7,
+independently of a display grid's chosen week start. See
+[the ISO week guide](docs/iso-week-dates.md) for boundary examples.
+
+## Julian calendars and planning tools
+
+The installed headers betacalendars/julian.hpp, betacalendars/planning.hpp
+and betacalendars/icalendar.hpp provide optional, checked conversion and
+planning APIs. Gregorian and Julian dates have distinct types. The calendars
+are proleptic; conversions do not assume a country-specific adoption date.
+The Julian Day Number is an absolute integer day identifier, not day-of-year.
+
+For recurrence, choose daily, weekly, monthly or yearly periods with explicit
+skip/clamp behavior for missing days. Business-day APIs accept caller-supplied
+weekdays and holiday exclusions. The CLI business-days command counts
+Monday–Friday inclusively without holidays. The iCalendar writer exports
+all-day events with stable caller-supplied UIDs and UTC timestamps; it is
+not a full RFC 5545 parser or recurrence engine.
+
+See [calendar conversion and planning](docs/calendar-planning.md) for
+examples, limits and an all-day export.
+
+## Recurrence and iCalendar CLI
+
+~~~sh
+betacal recurrence --start 2027-01-31 --frequency monthly --periods 4 --missing clamp --format json
+betacal export-ics --start 2027-01-31 --frequency monthly --periods 4 --missing clamp --duration 2 --uid-prefix project@example.org --summary "Project review" --stamp 2026-12-04T12:00:00Z --output review.ics
+~~~
+
+The export command writes all-day events to a binary ICS file with CRLF
+line endings. A stable caller-supplied UID prefix and explicit UTC timestamp
+are required. The default is one event when periods is omitted. Expanded
+dates are separate VEVENTs, not RRULEs. See [planning CLI](docs/planning-cli.md).
+
+Build portable archives from the configured build directory with
+cpack -C Release -G ZIP or cpack -C Release -G TGZ. These archives contain
+the installed files and are not distribution-specific packages.
+
+## Localized rendering and integrations
+
+Generate offline HTML or SVG using the dedicated render command:
+
+~~~sh
+betacal render --year 2027 --month 2 --lang tr --format html --output february.html
+betacal render --year 2027 --month 2 --lang fi --format svg --output february.svg
+~~~
+
+Language codes: en, de, fr, es, tr, fi, lt, lv, sl, it, pt, nl.
+Week start remains explicit; choosing a language does not imply a national
+holiday calendar. The installed betacalendars/render.hpp header exposes
+the renderer to C++ callers. See [integration examples](docs/integrations.md)
+for Python, Node.js and WebAssembly build instructions and limitations.
 
 ## Seven week starts
 

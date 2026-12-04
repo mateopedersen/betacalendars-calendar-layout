@@ -82,17 +82,28 @@ constexpr topology_signature signature(int year,int month,week_start start=week_
   return {t.days,t.leading_cells,t.natural_rows,t.trailing_cells};
 }
 
+// Shift a valid year/month, returning the first day of the destination month.
+// The input day is deliberately ignored. Reject shifts outside years 1–9999.
 inline std::optional<civil_date> shift_month(civil_date first, int delta) {
-  int idx=first.year*12+(first.month-1)+delta;
-  int y=idx/12, m=idx%12;
-  if(m<0){m+=12;--y;} ++m;
-  if(y<1 || y>9999) return std::nullopt;
-  return civil_date{y,m,1};
+  if(first.year<1 || first.year>9999 || !valid_month(first.month)) return std::nullopt;
+  const long long idx=static_cast<long long>(first.year-1)*12+(first.month-1)+static_cast<long long>(delta);
+  if(idx<0 || idx>=9999LL*12) return std::nullopt;
+  return civil_date{static_cast<int>(idx/12)+1,static_cast<int>(idx%12)+1,1};
+}
+constexpr bool valid_week_start(week_start start) noexcept {
+  const int index=static_cast<int>(start);
+  return index>=0 && index<7;
+}
+constexpr bool valid_grid_mode(grid_mode mode) noexcept {
+  return mode==grid_mode::natural || mode==grid_mode::fixed_six_weeks;
 }
 inline result<std::vector<grid_cell>,layout_error> month_grid(int year,int month,
     week_start start=week_start::monday, grid_mode mode=grid_mode::natural,
     adjacent_policy adjacent=adjacent_policy::include_adjacent_dates) {
   if(year<1||year>9999||!valid_month(month)) return layout_error::invalid_date;
+  if(!valid_week_start(start)||!valid_grid_mode(mode)||
+     (adjacent!=adjacent_policy::empty_adjacent&&adjacent!=adjacent_policy::include_adjacent_dates))
+    return layout_error::invalid_grid_dimensions;
   const auto t=topology(year,month,start);
   const int rows=mode==grid_mode::natural?t.natural_rows:6;
   std::vector<grid_cell> out; out.reserve(static_cast<std::size_t>(rows*7));
@@ -141,6 +152,7 @@ inline result<layout_metrics,layout_error> measure(const layout_spec& s,int padd
 inline result<layout_metrics,layout_error> measure_month(int y,int m,week_start start,grid_mode mode,
     paper_size paper=paper_size::a4,orientation o=orientation::portrait,margins_mm margins={}) {
   if(y<1||y>9999||!valid_month(m))return layout_error::invalid_date;
+  if(!valid_week_start(start)||!valid_grid_mode(mode)) return layout_error::invalid_grid_dimensions;
   layout_spec s; s.paper=paper;s.page_orientation=o;s.margins=margins;
   s.rows=mode==grid_mode::natural?topology(y,m,start).natural_rows:6;
   auto measured=measure(s); if(!measured)return measured.error();

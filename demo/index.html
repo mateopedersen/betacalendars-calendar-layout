@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BetaCalendars | Calendar Toolkit</title><link rel="stylesheet" href="style.css"><script type="module" src="app.mjs"></script></head>
+<body><header><div class="wrap"><p class="eyebrow">BETACALENDARS / OPEN SOURCE</p><h1>Calendar Toolkit</h1><p>Explore calendar grids, ISO weeks and all-day events powered by C++ and WebAssembly.</p><a href="https://github.com/mateopedersen/betacalendars-calendar-layout">Source code &amp; MIT license</a><p id="status" role="status">Loading the calendar engine...</p></div></header>
+<main class="wrap"><section class="panel"><h2>Month explorer</h2><form id="month-form" class="controls">
+<label>Year<input id="year" type="number" min="1" max="9999" value="2027" required></label>
+<label>Month<select id="month"></select></label><label>Week starts<select id="week-start"></select></label>
+<label class="check"><input id="fixed" type="checkbox"> Fixed six weeks</label><button disabled>Generate</button></form>
+<div id="calendar" aria-live="polite"></div><p id="date-info" aria-live="polite">Select a date to inspect its ISO week and Julian Day Number.</p></section>
+<section class="panel event"><h2>All-day event export</h2><p>Download an ICS file using the same C++ exporter as the command-line tool. Reuse a unique UID for subsequent exports of the same event.</p>
+<form id="event-form" class="controls"><label>Event date<input id="event-date" type="date" value="2027-01-01" min="0001-01-01" max="9999-12-30" required></label>
+<label>Days<input id="duration" type="number" min="1" max="3660" value="1" required></label><label>Title<input id="summary" maxlength="200" value="Project review" required></label>
+<label>Unique UID<input id="uid" maxlength="200" placeholder="review@example.org" required></label><button disabled>Download ICS</button></form><p id="event-status" role="status"></p></section></main>
+<footer class="wrap">Calculations run locally. No account, external calendar API or event upload.</footer></body></html>

@@ -1,5 +1,5 @@
 Name:           betacalendars-calendar-layout
-Version:        0.2.0
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Deterministic Gregorian calendar grids and print geometry
 License:        MIT
@@ -14,7 +14,8 @@ BuildRequires:  ninja-build
 BetaCalendars Calendar Layout is a dependency-light C++17 library and offline
 command-line toolkit for deterministic Gregorian month grids, seven week-start
 conventions, undated planner layouts, and physical printable-page geometry.
-It supports A4, A5, US Letter, and US Legal, and emits text, JSON, CSV, and SVG.
+It supports A4, A5, US Letter, and US Legal, and emits text, JSON, CSV, SVG and HTML.
+Includes ISO week dates, Julian conversion, planning and all-day iCalendar APIs.
 
 %package devel
 Summary:        Headers and CMake package files for BetaCalendars Calendar Layout
@@ -65,7 +66,8 @@ cmake --build consumer-build --parallel
 
 %files docs
 %license LICENSE
-%doc README.md CHANGELOG.md CONTRIBUTING.md docs/ tests/fixtures/
+%doc README.md CHANGELOG.md CONTRIBUTING.md docs/ tests/fixtures/ integrations/
+%{_datadir}/betacalendars-calendar-layout/
 
 %changelog
 * Wed Oct 07 2026 Mateo Pedersen <mateopedersen@users.noreply.github.com> - 0.2.0-1
