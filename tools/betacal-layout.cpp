@@ -1,5 +1,7 @@
 #include <betacalendars/calendar_layout.hpp>
 #include <betacalendars/iso_week.hpp>
+#include <betacalendars/julian.hpp>
+#include <betacalendars/planning.hpp>
 
 #include <array>
 #include <cmath>
@@ -66,8 +68,37 @@ std::string month_json(int y,int m,week_start ws,grid_mode mode){auto g=month_gr
 std::string month_csv(int y,int m,week_start ws,grid_mode mode){auto g=month_grid(y,m,ws,mode,adjacent_policy::include_adjacent_dates);if(!g)throw std::invalid_argument("invalid date");std::ostringstream o;o<<"row,column,weekday,year,month,day,relation\n";for(const auto&c:g.value()){o<<c.row+1<<','<<c.column+1<<','<<days[static_cast<int>(c.day_of_week)]<<',';if(c.date)o<<c.date->year<<','<<c.date->month<<','<<c.date->day;else o<<",,";o<<','<<rel(c.relation)<<'\n';}return o.str();}
 std::string month_text(int y,int m,week_start ws,grid_mode mode){auto g=month_grid(y,m,ws,mode,adjacent_policy::include_adjacent_dates);if(!g)throw std::invalid_argument("invalid date");std::ostringstream o;const int rows=mode==grid_mode::natural?topology(y,m,ws).natural_rows:6;o<<months[m-1]<<' '<<y<<" - "<<(mode==grid_mode::natural?"natural":"fixed 6x7")<<" grid; "<<rows<<" rows; week starts "<<days[static_cast<int>(ws)]<<"\n";for(const auto&c:g.value()){if(c.column==0)o<<'\n';if(c.date&&c.relation==cell_relation::current_month)o<<std::setw(2)<<c.date->day;else o<<"  ";if(c.column<6)o<<' ';}return o.str()+"\n";}
 std::string svg(const args&a,int y,int m,week_start ws,grid_mode mode,bool blank,int blank_rows){const int rows=blank?blank_rows:(mode==grid_mode::natural?topology(y,m,ws).natural_rows:6);auto met=metrics(a,rows);const double x=(met.page_width_mm-met.printable_width_mm)/2;const double yy=(met.page_height_mm-met.printable_height_mm)/2+real(a,"header",16)+real(a,"weekday-header",8);std::ostringstream o;o<<"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\""<<num(met.page_width_mm)<<"mm\" height=\""<<num(met.page_height_mm)<<"mm\" viewBox=\"0 0 "<<num(met.page_width_mm)<<' '<<num(met.page_height_mm)<<"\">\n<rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n";if(!blank)o<<"<text x=\""<<num(x)<<"\" y=\""<<num(yy-real(a,"weekday-header",8)-4)<<"\" font-family=\"sans-serif\" font-size=\"6\" font-weight=\"bold\">"<<months[m-1]<<' '<<y<<"</text>\n";for(int c=0;c<7;++c)o<<"<text x=\""<<num(x+(c+.5)*met.cell_width_mm)<<"\" y=\""<<num(yy-2)<<"\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"3.5\">"<<days[(static_cast<int>(ws)+c)%7]<<"</text>\n";for(int r=0;r<rows;++r)for(int c=0;c<7;++c){const double xx=x+c*met.cell_width_mm,cy=yy+r*met.cell_height_mm;o<<"<rect x=\""<<num(xx)<<"\" y=\""<<num(cy)<<"\" width=\""<<num(met.cell_width_mm)<<"\" height=\""<<num(met.cell_height_mm)<<"\" fill=\"white\" stroke=\"#64748b\" stroke-width=\"0.25\"/>\n";if(!blank){auto g=month_grid(y,m,ws,mode,adjacent_policy::include_adjacent_dates);const auto&cell=g.value()[static_cast<std::size_t>(r*7+c)];if(cell.date)o<<"<text x=\""<<num(xx+1.5)<<"\" y=\""<<num(cy+4)<<"\" font-family=\"sans-serif\" font-size=\"3.2\" fill=\""<<(cell.relation==cell_relation::current_month?"#111827":"#94a3b8")<<"\">"<<cell.date->day<<"</text>\n";}}o<<"</svg>\n";return o.str();}
-std::string usage(){return"Commands: month, year, blank, paper, compare, inspect, iso-week, validate, version\nTry --help after a command. Common options: --format text|json|csv|svg, --output PATH.\n";}
+std::string usage(){return"Commands: month, year, blank, paper, compare, inspect, iso-week, julian, business-days, validate, version\nTry --help after a command. Common options: --format text|json|csv|svg, --output PATH.\n";}
 int run(int argc,char**argv){if(argc<2){std::cout<<usage();return 0;}const std::string cmd=argv[1];if(cmd=="version"||cmd=="--version"){std::cout<<"betacal "<<BETACAL_VERSION<<"\n";return 0;}if(cmd=="help"||cmd=="--help"||cmd=="-h"){std::cout<<usage();return 0;}const auto a=parse(argc,argv);if(a.count("help")){std::cout<<usage();return 0;}const auto f=format(a);
+ if(cmd=="julian"){
+   if(f=="svg")throw std::invalid_argument("julian supports text, json and csv");
+   const int y=integer(a,"year",2027),m=integer(a,"month",1),d=integer(a,"day",1);
+   const auto from=get(a,"from","gregorian");
+   if(from!="gregorian"&&from!="julian")throw std::invalid_argument("--from must be gregorian or julian");
+   const auto jdn=from=="gregorian"?gregorian_to_jdn({y,m,d}):julian_to_jdn({y,m,d});
+   if(!jdn)throw std::invalid_argument("invalid source date");
+   const auto g=gregorian_from_jdn(*jdn);
+   const auto j=julian_from_jdn(*jdn);
+   if(!g||!j)throw std::invalid_argument("destination date outside supported range");
+   const auto gs=date_iso(*g),js=date_iso({j->year,j->month,j->day});
+   std::ostringstream o;
+   if(f=="json")o<<"{\"gregorian\":"<<q(gs)<<",\"julian\":"<<q(js)<<",\"jdn\":"<<*jdn<<"}\n";
+   else if(f=="csv")o<<"gregorian,julian,jdn\n"<<gs<<','<<js<<','<<*jdn<<'\n';
+   else o<<"Gregorian "<<gs<<" = Julian "<<js<<" (JDN "<<*jdn<<")\n";
+   emit(a,o.str());return 0;
+ }
+ if(cmd=="business-days"){
+   if(f=="svg")throw std::invalid_argument("business-days supports text, json and csv");
+   const civil_date start{integer(a,"year",2027),integer(a,"month",1),integer(a,"day",1)};
+   const civil_date end{integer(a,"end-year",start.year),integer(a,"end-month",start.month),integer(a,"end-day",start.day)};
+   const auto count=business_days_between(start,end);
+   if(!count)throw std::invalid_argument("invalid or reversed date range");
+   std::ostringstream o;
+   if(f=="json")o<<"{\"start\":"<<q(date_iso(start))<<",\"end\":"<<q(date_iso(end))<<",\"business_days\":"<<*count<<"}\n";
+   else if(f=="csv")o<<"start,end,business_days\n"<<date_iso(start)<<','<<date_iso(end)<<','<<*count<<'\n';
+   else o<<date_iso(start)<<" to "<<date_iso(end)<<": "<<*count<<" business days (inclusive, Monday-Friday, no holidays)\n";
+   emit(a,o.str());return 0;
+ }
  if(cmd=="iso-week"){
    if(f=="svg")throw std::invalid_argument("iso-week supports text, json, and csv");
    const civil_date date{integer(a,"year",2027),integer(a,"month",1),integer(a,"day",1)};

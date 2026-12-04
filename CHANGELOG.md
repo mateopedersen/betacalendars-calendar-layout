@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add Julian Day Number and proleptic Gregorian/Julian conversion APIs plus a CLI conversion command.
+- Add bounded daily, weekly, monthly and yearly recurrence expansion and configurable business-day arithmetic.
+- Add deterministic all-day iCalendar export with UTF-8 validation, text escaping, exclusive end dates and folded lines.
+- Add planning regression tests and CLI smoke checks.
+
 - Add dependency-free ISO 8601 week dates with inverse conversion, checked civil-day indices, date addition and signed day differences.
 - Add the iso-week CLI command (text, JSON and CSV) and a complete 400-year regression cycle.
 

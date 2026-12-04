@@ -10,6 +10,8 @@ The engine works offline. It uses civil dates rather than timestamps, so results
 
 - Validated civil dates for years 1–9999 and deterministic Gregorian weekday arithmetic.
 - ISO 8601 week-year conversion and checked civil-day arithmetic.
+- Proleptic Gregorian/Julian conversion and Julian Day Numbers.
+- Bounded recurrence expansion, business-day calendars and all-day iCalendar export.
 - All seven week starts, natural four-to-six-row grids, and fixed 42-cell grids.
 - Explicit adjacent-date or blank-cell policy.
 - A4, A5, US Letter, US Legal, and custom page sizes in millimeters.
@@ -54,6 +56,8 @@ betacal paper --paper letter --orientation portrait --format json
 betacal compare --rows 6 --format csv
 betacal inspect --year 2026 --format json
 betacal iso-week --year 2027 --month 1 --day 1 --format json
+betacal julian --year 2027 --month 1 --day 1 --format json
+betacal business-days --year 2027 --month 1 --day 1 --end-day 31 --format json
 betacal validate --from-year 1900 --to-year 2100
 ```
 
@@ -101,6 +105,24 @@ Results are optional: invalid dates, impossible ISO weeks, and arithmetic
 outside years 1–9999 return no value. Monday is ISO weekday 1 and Sunday is 7,
 independently of a display grid's chosen week start. See
 [the ISO week guide](docs/iso-week-dates.md) for boundary examples.
+
+## Julian calendars and planning tools
+
+The installed headers betacalendars/julian.hpp, betacalendars/planning.hpp
+and betacalendars/icalendar.hpp provide optional, checked conversion and
+planning APIs. Gregorian and Julian dates have distinct types. The calendars
+are proleptic; conversions do not assume a country-specific adoption date.
+The Julian Day Number is an absolute integer day identifier, not day-of-year.
+
+For recurrence, choose daily, weekly, monthly or yearly periods with explicit
+skip/clamp behavior for missing days. Business-day APIs accept caller-supplied
+weekdays and holiday exclusions. The CLI business-days command counts
+Monday–Friday inclusively without holidays. The iCalendar writer exports
+all-day events with stable caller-supplied UIDs and UTC timestamps; it is
+not a full RFC 5545 parser or recurrence engine.
+
+See [calendar conversion and planning](docs/calendar-planning.md) for
+examples, limits and an all-day export.
 
 ## Seven week starts
 
