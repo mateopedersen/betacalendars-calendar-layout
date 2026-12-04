@@ -1,3 +1,4 @@
+cmake_minimum_required(VERSION 3.20)
 # Verify the actual CPack archive.
 if(NOT DEFINED PACKAGE_DIR OR NOT DEFINED EXPECTED_VERSION)
   message(FATAL_ERROR "PACKAGE_DIR and EXPECTED_VERSION are required")
@@ -34,16 +35,32 @@ endforeach()
 if(NOT cli OR NOT legacy OR NOT has_header OR NOT has_cmake OR NOT has_license)
   message(FATAL_ERROR "Portable archive is missing required executable, header, config or license")
 endif()
-foreach(executable IN ITEMS "${cli}" "${legacy}")
-  execute_process(COMMAND "${executable}" --version RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE error OUTPUT_STRIP_TRAILING_WHITESPACE)
-  if(NOT result STREQUAL "0" OR NOT output STREQUAL "betacal ${EXPECTED_VERSION}")
-    message(FATAL_ERROR "Packaged version check failed: ${output} ${error}")
+# Windows console programs may emit CRLF or retain a trailing CR.
+# Normalize line endings and surrounding whitespace, not the actual value.
+function(check_packaged_command executable expected)
+  execute_process(
+    COMMAND "${executable}" ${ARGN}
+    RESULT_VARIABLE result
+    OUTPUT_VARIABLE output
+    ERROR_VARIABLE error
+    ENCODING UTF-8
+    TIMEOUT 30
+  )
+  string(REPLACE "\r\n" "\n" normalized "${output}")
+  string(STRIP "${normalized}" normalized)
+  if(NOT "${result}" STREQUAL "0" OR NOT "${normalized}" STREQUAL "${expected}")
+    string(HEX "${output}" output_hex)
+    message(FATAL_ERROR
+      "Packaged command failed: ${executable} ${ARGN}\n"
+      "Exit: [${result}]\nExpected: [${expected}]\n"
+      "Actual: [${normalized}]\nRaw stdout hex: ${output_hex}\nStderr: [${error}]")
   endif()
+endfunction()
+
+foreach(executable IN ITEMS "${cli}" "${legacy}")
+  check_packaged_command("${executable}" "betacal ${EXPECTED_VERSION}" --version)
 endforeach()
-execute_process(COMMAND "${cli}" iso-week --year 2027 --month 1 --day 1 RESULT_VARIABLE result OUTPUT_VARIABLE output OUTPUT_STRIP_TRAILING_WHITESPACE)
-if(NOT result STREQUAL "0" OR NOT output STREQUAL "2027-01-01 = 2026-W53-5")
-  message(FATAL_ERROR "Packaged ISO week check failed: ${output}")
-endif()
+check_packaged_command("${cli}" "2027-01-01 = 2026-W53-5" iso-week --year 2027 --month 1 --day 1)
 get_filename_component(name "${archive}" NAME)
 file(SHA256 "${archive}" checksum)
 file(WRITE "${archive}.sha256" "${checksum}  ${name}\n")

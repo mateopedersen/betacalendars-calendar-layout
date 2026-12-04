@@ -2,6 +2,8 @@
 
 ## 0.3.0 — unreleased
 
+- Normalize platform-specific command output in portable archive verification and report exit status and raw stdout on failure.
+
 - Add independent Python date and grid oracle tests, including a complete 400-year Gregorian cycle and extreme civil-year boundaries.
 - Reject invalid page orientation and unrepresentable cell areas; add geometry regression cases.
 - Add developer CMake presets and a validation guide.
