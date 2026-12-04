@@ -42,6 +42,21 @@ CSV timing and checksums for date conversions, month grids and business-day
 counts. See [benchmark instructions](docs/benchmarks.md). CI also verifies
 portable ZIP contents and executable behavior and generates SHA-256 checksums.
 
+## Developer quick start
+
+With CMake 3.20+, Ninja and a C++17 compiler:
+
+~~~sh
+cmake --preset dev
+cmake --build --preset dev
+ctest --preset dev
+~~~
+
+The release preset enables optimized builds and benchmarks. Python 3, when
+available, runs an independent oracle for the native date engine and CLI
+month grids using the standard-library datetime and calendar modules.
+See [validation guide](docs/validation.md).
+
 ## Installation
 
 Build and install from a source checkout:

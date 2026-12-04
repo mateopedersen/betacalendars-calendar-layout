@@ -2,6 +2,10 @@
 
 ## 0.3.0 — unreleased
 
+- Add independent Python date and grid oracle tests, including a complete 400-year Gregorian cycle and extreme civil-year boundaries.
+- Reject invalid page orientation and unrepresentable cell areas; add geometry regression cases.
+- Add developer CMake presets and a validation guide.
+
 - Add API reference, opt-in native benchmark and CI benchmark smoke checks.
 - Verify executable behavior from extracted portable archives and publish SHA-256 checksums with CI artifacts.
 
