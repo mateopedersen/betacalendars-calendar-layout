@@ -2,6 +2,8 @@
 
 ## 0.3.0 — unreleased
 
+- Preserve full version strings when passing CMake arguments through Windows PowerShell; reject malformed expected versions early.
+
 - Normalize platform-specific command output in portable archive verification and report exit status and raw stdout on failure.
 
 - Add independent Python date and grid oracle tests, including a complete 400-year Gregorian cycle and extreme civil-year boundaries.

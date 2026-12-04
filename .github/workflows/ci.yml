@@ -53,7 +53,7 @@ jobs:
         run: cpack --config build/CPackConfig.cmake -C Release -G ZIP -B packages
 
       - name: Verify portable archive and checksum
-        run: cmake -DPACKAGE_DIR=packages -DEXPECTED_VERSION=0.3.0 -P cmake/VerifyPortablePackage.cmake
+        run: cmake "-DPACKAGE_DIR:PATH=packages" "-DEXPECTED_VERSION:STRING=0.3.0" -P cmake/VerifyPortablePackage.cmake
       - name: Benchmark sample (Linux GCC)
         if: matrix.os == 'ubuntu-latest' && matrix.compiler == 'g++'
         run: ./build/calendar-benchmark 200000
