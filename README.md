@@ -12,6 +12,8 @@ The engine works offline. It uses civil dates rather than timestamps, so results
 - ISO 8601 week-year conversion and checked civil-day arithmetic.
 - Proleptic Gregorian/Julian conversion and Julian Day Numbers.
 - Bounded recurrence expansion, business-day calendars and all-day iCalendar export.
+- Localized standalone HTML and SVG month rendering in 12 languages.
+- Python and Node.js CLI integration examples and a scalar C API for WebAssembly builds.
 - All seven week starts, natural four-to-six-row grids, and fixed 42-cell grids.
 - Explicit adjacent-date or blank-cell policy.
 - A4, A5, US Letter, US Legal, and custom page sizes in millimeters.
@@ -123,6 +125,21 @@ not a full RFC 5545 parser or recurrence engine.
 
 See [calendar conversion and planning](docs/calendar-planning.md) for
 examples, limits and an all-day export.
+
+## Localized rendering and integrations
+
+Generate offline HTML or SVG using the dedicated render command:
+
+~~~sh
+betacal render --year 2027 --month 2 --lang tr --format html --output february.html
+betacal render --year 2027 --month 2 --lang fi --format svg --output february.svg
+~~~
+
+Language codes: en, de, fr, es, tr, fi, lt, lv, sl, it, pt, nl.
+Week start remains explicit; choosing a language does not imply a national
+holiday calendar. The installed betacalendars/render.hpp header exposes
+the renderer to C++ callers. See [integration examples](docs/integrations.md)
+for Python, Node.js and WebAssembly build instructions and limitations.
 
 ## Seven week starts
 

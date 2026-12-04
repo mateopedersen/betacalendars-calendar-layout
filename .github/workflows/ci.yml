@@ -15,21 +15,28 @@ jobs:
         include:
           - os: ubuntu-latest
             compiler: g++
+            standard: 17
           - os: ubuntu-latest
             compiler: clang++
+            standard: 17
+          - os: ubuntu-latest
+            compiler: clang++
+            standard: 20
           - os: macos-latest
             compiler: native
+            standard: 17
           - os: windows-latest
             compiler: native
+            standard: 17
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Configure (native compiler)
         if: matrix.compiler == 'native'
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBETACALENDARS_BUILD_TESTS=ON -DBETACALENDARS_BUILD_TOOLS=ON -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/stage
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.standard }} -DCMAKE_CXX_STANDARD_REQUIRED=ON -DBETACALENDARS_BUILD_TESTS=ON -DBETACALENDARS_BUILD_TOOLS=ON -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/stage
       - name: Configure (Linux GCC/Clang)
         if: matrix.compiler != 'native'
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DBETACALENDARS_BUILD_TESTS=ON -DBETACALENDARS_BUILD_TOOLS=ON -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/stage
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.standard }} -DCMAKE_CXX_STANDARD_REQUIRED=ON -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DBETACALENDARS_BUILD_TESTS=ON -DBETACALENDARS_BUILD_TOOLS=ON -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/stage
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Test
@@ -37,6 +44,8 @@ jobs:
       - name: Install package
         run: cmake --install build --config Release
       - name: Configure installed consumer
-        run: cmake -S tests/consumer -B consumer-build -DCMAKE_PREFIX_PATH=${{ github.workspace }}/stage -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S tests/consumer -B consumer-build -DCMAKE_PREFIX_PATH=${{ github.workspace }}/stage -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.standard }} -DCMAKE_CXX_STANDARD_REQUIRED=ON
       - name: Build installed consumer
         run: cmake --build consumer-build --config Release --parallel
+      - name: Test installed consumer
+        run: ctest --test-dir consumer-build -C Release --output-on-failure

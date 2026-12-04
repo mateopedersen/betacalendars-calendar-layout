@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — unreleased
+
+- Add localized HTML/SVG month rendering with 12 language packs.
+- Add optional Python and Node CLI integration checks and a scalar C ABI for WebAssembly builds.
+- Add C++20 CI coverage and synchronize version metadata.
 
 - Add Julian Day Number and proleptic Gregorian/Julian conversion APIs plus a CLI conversion command.
 - Add bounded daily, weekly, monthly and yearly recurrence expansion and configurable business-day arithmetic.

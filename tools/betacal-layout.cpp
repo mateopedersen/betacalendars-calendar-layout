@@ -2,6 +2,7 @@
 #include <betacalendars/iso_week.hpp>
 #include <betacalendars/julian.hpp>
 #include <betacalendars/planning.hpp>
+#include <betacalendars/render.hpp>
 
 #include <array>
 #include <cmath>
@@ -17,7 +18,7 @@ using namespace betacalendars::calendar_layout;
 namespace {
 using args=std::map<std::string,std::string>;
 #ifndef BETACAL_VERSION
-#define BETACAL_VERSION "0.2.0"
+#define BETACAL_VERSION "0.3.0"
 #endif
 constexpr std::array<const char*,7> days{"Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"};
 constexpr std::array<const char*,12> months{"January","February","March","April","May","June","July","August","September","October","November","December"};
@@ -63,13 +64,27 @@ std::string inspect_csv(int year){
 layout_spec make_spec(const args&a,int rows=5,int cols=7){layout_spec s;s.paper=get_paper(a);s.page_orientation=get_orientation(a);const double x=real(a,"margin",10);s.margins={x,x,x,x};s.title_height=real(a,"header",16);s.weekday_header_height=real(a,"weekday-header",8);s.notes_height=real(a,"notes",0);s.rows=rows;s.columns=cols;return s;}
 layout_metrics metrics(const args&a,int rows=5,int cols=7){const int pad=integer(a,"cell-padding",2);auto r=measure(make_spec(a,rows,cols),pad);if(!r)throw std::invalid_argument("invalid page geometry (layout error "+std::to_string(static_cast<int>(r.error()))+")");return r.value();}
 std::string metrics_json(const layout_metrics&m,const args&a){return"{\"page_width_mm\":"+num(m.page_width_mm)+",\"page_height_mm\":"+num(m.page_height_mm)+",\"margin_mm\":"+num(real(a,"margin",10))+",\"printable_width_mm\":"+num(m.printable_width_mm)+",\"printable_height_mm\":"+num(m.printable_height_mm)+",\"header_mm\":"+num(real(a,"header",16))+",\"weekday_header_mm\":"+num(real(a,"weekday-header",8))+",\"notes_mm\":"+num(real(a,"notes",0))+",\"grid_width_mm\":"+num(m.grid_width_mm)+",\"grid_height_mm\":"+num(m.grid_height_mm)+",\"cell_width_mm\":"+num(m.cell_width_mm)+",\"cell_height_mm\":"+num(m.cell_height_mm)+",\"cell_area_mm2\":"+num(m.cell_area_mm2)+",\"writing_area_mm2\":"+num(m.usable_writing_area_mm2)+"}";}
-void emit(const args&a,const std::string&s){auto p=get(a,"output","");if(p.empty())std::cout<<s;else{std::ofstream f(p);if(!f)throw std::runtime_error("cannot write "+p);f<<s;}}
+void emit(const args&a,const std::string&s){auto p=get(a,"output","");if(p.empty())std::cout<<s;else{std::ofstream f(p,std::ios::binary);if(!f)throw std::runtime_error("cannot write "+p);f<<s;f.close();if(!f)throw std::runtime_error("cannot finish writing "+p);}}
 std::string month_json(int y,int m,week_start ws,grid_mode mode){auto g=month_grid(y,m,ws,mode,adjacent_policy::include_adjacent_dates);if(!g)throw std::invalid_argument("invalid date");const int rows=mode==grid_mode::natural?topology(y,m,ws).natural_rows:6;std::ostringstream o;o<<"{\"year\":"<<y<<",\"month\":"<<m<<",\"week_start\":"<<q(days[static_cast<int>(ws)])<<",\"grid\":"<<q(mode==grid_mode::natural?"natural":"fixed-6x7")<<",\"rows\":"<<rows<<",\"cells\":[";bool first=true;for(const auto&c:g.value()){if(!first)o<<',';first=false;o<<"{\"row\":"<<c.row+1<<",\"column\":"<<c.column+1<<",\"weekday\":"<<q(days[static_cast<int>(c.day_of_week)])<<",\"relation\":"<<q(rel(c.relation))<<",\"date\":";if(c.date)o<<"{\"year\":"<<c.date->year<<",\"month\":"<<c.date->month<<",\"day\":"<<c.date->day<<'}';else o<<"null";o<<'}';}o<<"]}";return o.str();}
 std::string month_csv(int y,int m,week_start ws,grid_mode mode){auto g=month_grid(y,m,ws,mode,adjacent_policy::include_adjacent_dates);if(!g)throw std::invalid_argument("invalid date");std::ostringstream o;o<<"row,column,weekday,year,month,day,relation\n";for(const auto&c:g.value()){o<<c.row+1<<','<<c.column+1<<','<<days[static_cast<int>(c.day_of_week)]<<',';if(c.date)o<<c.date->year<<','<<c.date->month<<','<<c.date->day;else o<<",,";o<<','<<rel(c.relation)<<'\n';}return o.str();}
 std::string month_text(int y,int m,week_start ws,grid_mode mode){auto g=month_grid(y,m,ws,mode,adjacent_policy::include_adjacent_dates);if(!g)throw std::invalid_argument("invalid date");std::ostringstream o;const int rows=mode==grid_mode::natural?topology(y,m,ws).natural_rows:6;o<<months[m-1]<<' '<<y<<" - "<<(mode==grid_mode::natural?"natural":"fixed 6x7")<<" grid; "<<rows<<" rows; week starts "<<days[static_cast<int>(ws)]<<"\n";for(const auto&c:g.value()){if(c.column==0)o<<'\n';if(c.date&&c.relation==cell_relation::current_month)o<<std::setw(2)<<c.date->day;else o<<"  ";if(c.column<6)o<<' ';}return o.str()+"\n";}
 std::string svg(const args&a,int y,int m,week_start ws,grid_mode mode,bool blank,int blank_rows){const int rows=blank?blank_rows:(mode==grid_mode::natural?topology(y,m,ws).natural_rows:6);auto met=metrics(a,rows);const double x=(met.page_width_mm-met.printable_width_mm)/2;const double yy=(met.page_height_mm-met.printable_height_mm)/2+real(a,"header",16)+real(a,"weekday-header",8);std::ostringstream o;o<<"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\""<<num(met.page_width_mm)<<"mm\" height=\""<<num(met.page_height_mm)<<"mm\" viewBox=\"0 0 "<<num(met.page_width_mm)<<' '<<num(met.page_height_mm)<<"\">\n<rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n";if(!blank)o<<"<text x=\""<<num(x)<<"\" y=\""<<num(yy-real(a,"weekday-header",8)-4)<<"\" font-family=\"sans-serif\" font-size=\"6\" font-weight=\"bold\">"<<months[m-1]<<' '<<y<<"</text>\n";for(int c=0;c<7;++c)o<<"<text x=\""<<num(x+(c+.5)*met.cell_width_mm)<<"\" y=\""<<num(yy-2)<<"\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"3.5\">"<<days[(static_cast<int>(ws)+c)%7]<<"</text>\n";for(int r=0;r<rows;++r)for(int c=0;c<7;++c){const double xx=x+c*met.cell_width_mm,cy=yy+r*met.cell_height_mm;o<<"<rect x=\""<<num(xx)<<"\" y=\""<<num(cy)<<"\" width=\""<<num(met.cell_width_mm)<<"\" height=\""<<num(met.cell_height_mm)<<"\" fill=\"white\" stroke=\"#64748b\" stroke-width=\"0.25\"/>\n";if(!blank){auto g=month_grid(y,m,ws,mode,adjacent_policy::include_adjacent_dates);const auto&cell=g.value()[static_cast<std::size_t>(r*7+c)];if(cell.date)o<<"<text x=\""<<num(xx+1.5)<<"\" y=\""<<num(cy+4)<<"\" font-family=\"sans-serif\" font-size=\"3.2\" fill=\""<<(cell.relation==cell_relation::current_month?"#111827":"#94a3b8")<<"\">"<<cell.date->day<<"</text>\n";}}o<<"</svg>\n";return o.str();}
-std::string usage(){return"Commands: month, year, blank, paper, compare, inspect, iso-week, julian, business-days, validate, version\nTry --help after a command. Common options: --format text|json|csv|svg, --output PATH.\n";}
-int run(int argc,char**argv){if(argc<2){std::cout<<usage();return 0;}const std::string cmd=argv[1];if(cmd=="version"||cmd=="--version"){std::cout<<"betacal "<<BETACAL_VERSION<<"\n";return 0;}if(cmd=="help"||cmd=="--help"||cmd=="-h"){std::cout<<usage();return 0;}const auto a=parse(argc,argv);if(a.count("help")){std::cout<<usage();return 0;}const auto f=format(a);
+std::string usage(){return"Commands: month, year, blank, paper, compare, inspect, iso-week, julian, business-days, render, validate, version\nTry --help after a command. Common options: --format text|json|csv|svg, --output PATH.\n";}
+int run(int argc,char**argv){if(argc<2){std::cout<<usage();return 0;}const std::string cmd=argv[1];if(cmd=="version"||cmd=="--version"){std::cout<<"betacal "<<BETACAL_VERSION<<"\n";return 0;}if(cmd=="help"||cmd=="--help"||cmd=="-h"){std::cout<<usage();return 0;}const auto a=parse(argc,argv);if(a.count("help")){std::cout<<usage();return 0;}if(cmd=="render"){
+   const int y=integer(a,"year",2027),m=integer(a,"month",1);
+   render_options opt;
+   const auto language=get(a,"lang","en");
+   opt.language=language;opt.start=get_week(a);opt.mode=get_grid(a);
+   const auto adjacent=get(a,"adjacent","empty");
+   if(adjacent!="empty"&&adjacent!="include")throw std::invalid_argument("--adjacent must be empty or include");
+   opt.adjacent=adjacent=="include"?adjacent_policy::include_adjacent_dates:adjacent_policy::empty_adjacent;
+   opt.page=make_spec(a);
+   const auto output_format=get(a,"format","html");
+   if(output_format!="html"&&output_format!="svg")throw std::invalid_argument("render supports html or svg");
+   const auto output=output_format=="html"?render_month_html(y,m,opt):render_month_svg(y,m,opt);
+   if(!output)throw std::invalid_argument("invalid date, language or page geometry");
+   emit(a,*output);return 0;
+ }const auto f=format(a);
  if(cmd=="julian"){
    if(f=="svg")throw std::invalid_argument("julian supports text, json and csv");
    const int y=integer(a,"year",2027),m=integer(a,"month",1),d=integer(a,"day",1);
