@@ -34,6 +34,29 @@ and all-day ICS export using the compiled C++ engine. CI builds native ZIP
 packages and the WebAssembly demo as downloadable workflow artifacts.
 See [browser demo](docs/browser-demo.md).
 
+## API reference and reproducible benchmarks
+
+See [API reference](docs/api-reference.md) for the installed headers,
+error handling, date range, and usage examples. An opt-in benchmark reports
+CSV timing and checksums for date conversions, month grids and business-day
+counts. See [benchmark instructions](docs/benchmarks.md). CI also verifies
+portable ZIP contents and executable behavior and generates SHA-256 checksums.
+
+## Developer quick start
+
+With CMake 3.20+, Ninja and a C++17 compiler:
+
+~~~sh
+cmake --preset dev
+cmake --build --preset dev
+ctest --preset dev
+~~~
+
+The release preset enables optimized builds and benchmarks. Python 3, when
+available, runs an independent oracle for the native date engine and CLI
+month grids using the standard-library datetime and calendar modules.
+See [validation guide](docs/validation.md).
+
 ## Installation
 
 Build and install from a source checkout:

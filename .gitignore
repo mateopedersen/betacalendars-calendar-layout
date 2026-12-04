@@ -8,3 +8,5 @@
 
 /build-wasm/
 /packages/
+
+/CMakeUserPresets.json

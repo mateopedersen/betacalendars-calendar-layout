@@ -2,6 +2,17 @@
 
 ## 0.3.0 — unreleased
 
+- Preserve full version strings when passing CMake arguments through Windows PowerShell; reject malformed expected versions early.
+
+- Normalize platform-specific command output in portable archive verification and report exit status and raw stdout on failure.
+
+- Add independent Python date and grid oracle tests, including a complete 400-year Gregorian cycle and extreme civil-year boundaries.
+- Reject invalid page orientation and unrepresentable cell areas; add geometry regression cases.
+- Add developer CMake presets and a validation guide.
+
+- Add API reference, opt-in native benchmark and CI benchmark smoke checks.
+- Verify executable behavior from extracted portable archives and publish SHA-256 checksums with CI artifacts.
+
 - Add WebAssembly browser demo and C++-backed ICS export, with Node model and WASM smoke tests.
 - Upload platform ZIP packages and static demo as CI artifacts.
 

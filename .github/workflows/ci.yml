@@ -33,10 +33,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Configure (native compiler)
         if: matrix.compiler == 'native'
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.standard }} -DCMAKE_CXX_STANDARD_REQUIRED=ON -DBETACALENDARS_BUILD_TESTS=ON -DBETACALENDARS_BUILD_TOOLS=ON -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/stage
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.standard }} -DCMAKE_CXX_STANDARD_REQUIRED=ON -DBETACALENDARS_BUILD_TESTS=ON -DBETACALENDARS_BUILD_TOOLS=ON -DBETACALENDARS_BUILD_BENCHMARKS=ON -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/stage
       - name: Configure (Linux GCC/Clang)
         if: matrix.compiler != 'native'
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.standard }} -DCMAKE_CXX_STANDARD_REQUIRED=ON -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DBETACALENDARS_BUILD_TESTS=ON -DBETACALENDARS_BUILD_TOOLS=ON -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/stage
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.standard }} -DCMAKE_CXX_STANDARD_REQUIRED=ON -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DBETACALENDARS_BUILD_TESTS=ON -DBETACALENDARS_BUILD_TOOLS=ON -DBETACALENDARS_BUILD_BENCHMARKS=ON -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/stage
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Test
@@ -52,11 +52,18 @@ jobs:
       - name: Build portable ZIP package
         run: cpack --config build/CPackConfig.cmake -C Release -G ZIP -B packages
 
+      - name: Verify portable archive and checksum
+        run: cmake "-DPACKAGE_DIR:PATH=packages" "-DEXPECTED_VERSION:STRING=0.3.0" -P cmake/VerifyPortablePackage.cmake
+      - name: Benchmark sample (Linux GCC)
+        if: matrix.os == 'ubuntu-latest' && matrix.compiler == 'g++'
+        run: ./build/calendar-benchmark 200000
       - name: Upload portable package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: betacal-${{ matrix.os }}-${{ matrix.compiler }}-cpp${{ matrix.standard }}
-          path: packages/*.zip
+          path: |
+            packages/*.zip
+            packages/*.sha256
           if-no-files-found: error
           retention-days: 30
   wasm-demo:

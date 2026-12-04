@@ -140,6 +140,8 @@ inline result<layout_metrics,layout_error> measure(const layout_spec& s,int padd
     case paper_size::us_letter:p={215.9,279.4};break;case paper_size::us_legal:p={215.9,355.6};break;case paper_size::custom:p=s.custom;break;
     default:return layout_error::invalid_paper_dimensions;}
   if(!std::isfinite(p.width)||!std::isfinite(p.height)||p.width<=0||p.height<=0) return layout_error::invalid_paper_dimensions;
+  if(s.page_orientation!=orientation::portrait && s.page_orientation!=orientation::landscape)
+    return layout_error::invalid_paper_dimensions;
   if(s.page_orientation==orientation::landscape) std::swap(p.width,p.height);
   const double pw=p.width-m.left-m.right, ph=p.height-m.top-m.bottom;
   if(pw<=0||ph<=0) return layout_error::non_positive_printable_area;
@@ -147,7 +149,10 @@ inline result<layout_metrics,layout_error> measure(const layout_spec& s,int padd
   if(s.title_height<0||s.weekday_header_height<0||s.notes_height<0||gh<=0) return layout_error::reserved_area_overflow;
   const double cw=pw/s.columns,ch=gh/s.rows,innerw=cw-2.0*padding_per_side_mm,innerh=ch-2.0*padding_per_side_mm;
   if(cw<=0||ch<=0||innerw<=0||innerh<=0) return layout_error::non_positive_cell_geometry;
-  return layout_metrics{p.width,p.height,pw,ph,pw,gh,cw,ch,cw*ch,innerw*innerh,0};
+  const double area=cw*ch, writing_area=innerw*innerh;
+  if(!std::isfinite(area)||!std::isfinite(writing_area)||area<=0||writing_area<=0)
+    return layout_error::non_positive_cell_geometry;
+  return layout_metrics{p.width,p.height,pw,ph,pw,gh,cw,ch,area,writing_area,0};
 }
 inline result<layout_metrics,layout_error> measure_month(int y,int m,week_start start,grid_mode mode,
     paper_size paper=paper_size::a4,orientation o=orientation::portrait,margins_mm margins={}) {
